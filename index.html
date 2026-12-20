@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>On-Time — Daily Task Manager, Kanban &amp; Focus Timer</title>
+  <meta name="description" content="On-Time is a fast, distraction-free task manager with natural-language quick add, Kanban board, calendar view, subtasks, recurring tasks, and a built-in Pomodoro focus timer. Free, private, and offline-ready." />
+  <meta name="keywords" content="task manager, to-do list, daily planner, kanban board, pomodoro timer, productivity app, offline task manager, PWA" />
+  <meta name="author" content="Kiran Kumar" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://kirankumarwq.github.io/On-Time/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="On-Time" />
+  <meta property="og:title" content="On-Time — Daily Task Manager &amp; Focus Planner" />
+  <meta property="og:description" content="Organize tasks with smart quick-add, Kanban columns, calendar scheduling, subtasks, and a built-in focus timer." />
+  <meta property="og:url" content="https://kirankumarwq.github.io/On-Time/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="On-Time — Daily Task Manager &amp; Focus Planner" />
+  <meta name="twitter:description" content="A fast, calm task manager with natural-language capture, Kanban board, calendar, and Pomodoro timer." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M32 22v10l7 5' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81', 950: '#1e1b4b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 overflow-x-hidden">
+  <div id="app" class="flex min-h-screen relative">
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl accent-grad text-white flex items-center justify-center shadow-sm shadow-brand-500/30">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white">On-Time</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Task Manager</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-4 pt-4">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center gap-3">
+          <div class="relative w-11 h-11 shrink-0">
+            <svg class="w-11 h-11 -rotate-90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="3.2"></circle>
+              <circle id="sidebarProgressCircle" cx="18" cy="18" r="15" fill="none" class="accent-stroke transition-all duration-300" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+            </svg>
+            <span id="sidebarProgressText" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200">0%</span>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Daily Progress</p>
+            <p id="sidebarProgressSub" class="text-[11px] text-slate-500 dark:text-slate-400">0 of 0 done today</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <div>
+          <p class="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Views</p>
+          <div id="smartNav" class="space-y-0.5"></div>
+        </div>
+        <div>
+          <p class="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Priority</p>
+          <div id="priorityNav" class="space-y-0.5"></div>
+        </div>
+        <div>
+          <div class="px-2.5 mb-1.5 flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Lists</p>
+            <button id="openNewListBtn" class="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400" title="Create new list" aria-label="Create new list">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="listNav" class="space-y-0.5"></div>
+        </div>
+      </nav>
+
+      <div class="p-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1">
+        <button id="openPickNextBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-brand-700 dark:text-brand-300 bg-brand-50/80 dark:bg-brand-500/15 hover:bg-brand-100 dark:hover:bg-brand-500/25 transition-colors">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Pick Next Task</span>
+        </button>
+        <button id="copySummaryBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+          <span>Copy Daily Summary</span>
+        </button>
+        <button id="openFocusBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-950/50 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Focus Timer</span>
+          <span id="sidebarTimerBadge" class="ml-auto hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">25:00</span>
+        </button>
+        <button id="openThemeStudioBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200/70 dark:border-slate-800/80 mb-1">
+          <span id="sidebarAvatar" class="accent-grad w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-[11px] font-bold shrink-0">OT</span>
+          <span class="min-w-0 flex-1 text-left">
+            <span id="sidebarProfileName" class="block font-semibold truncate leading-tight">Customize Profile</span>
+            <span class="block text-[10px] text-slate-400 leading-tight">Theme &amp; gradient</span>
+          </span>
+          <i data-lucide="palette" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        </button>
+        <div class="flex items-center gap-1">
+          <button id="openDataBtn" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i><span>Data</span>
+          </button>
+          <button id="openShortcutsBtn" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="keyboard" class="w-3.5 h-3.5"></i><span>Shortcuts</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 py-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="openSidebarBtn" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800" aria-label="Open menu">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 id="viewTitle" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">Today</h2>
+              <p id="viewSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="relative hidden md:block">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="searchInput" type="text" placeholder="Search tasks… (/)" class="w-48 lg:w-60 pl-8 pr-7 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all" />
+              <button id="clearSearchBtn" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Clear search">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50" role="tablist" aria-label="Layout view">
+              <button data-mode="list" class="mode-btn p-1.5 rounded-md text-xs font-medium transition-all" title="List view (1)" aria-label="List view"><i data-lucide="list" class="w-4 h-4"></i></button>
+              <button data-mode="board" class="mode-btn p-1.5 rounded-md text-xs font-medium transition-all" title="Board view (2)" aria-label="Board view"><i data-lucide="kanban" class="w-4 h-4"></i></button>
+              <button data-mode="calendar" class="mode-btn p-1.5 rounded-md text-xs font-medium transition-all" title="Calendar view (3)" aria-label="Calendar view"><i data-lucide="calendar-days" class="w-4 h-4"></i></button>
+            </div>
+
+            <button id="themeToggleBtn" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" title="Toggle theme (T)" aria-label="Toggle theme">
+              <span id="themeIconWrap"><i data-lucide="moon" class="w-4 h-4"></i></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800">
+            <button data-status="all" class="status-pill px-2.5 py-1 rounded-md text-xs font-medium transition-colors">All</button>
+            <button data-status="pending" class="status-pill px-2.5 py-1 rounded-md text-xs font-medium transition-colors">Pending</button>
+            <button data-status="completed" class="status-pill px-2.5 py-1 rounded-md text-xs font-medium transition-colors">Completed</button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <div class="relative md:hidden">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="searchInputMobile" type="text" placeholder="Search…" class="w-36 sm:w-44 pl-7 pr-2.5 py-1 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <input id="sortSelect" type="hidden" value="due" />
+            <button type="button" id="sortSelectBtn" data-select-trigger="sortSelect" aria-expanded="false" class="picker-trigger inline-flex items-center gap-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200 cursor-pointer" aria-label="Sort tasks">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span id="sortSelectLabel">Due date</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3 h-3 text-slate-400"></i>
+            </button>
+            <button id="clearCompletedBtn" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors" title="Clear completed tasks" aria-label="Clear completed tasks">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Clear done</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 px-4 sm:px-6 py-5 max-w-6xl w-full mx-auto space-y-5">
+        <!-- Calm Morning Overdue Rollover Banner (auto-hidden when 0 overdue) -->
+        <div id="rolloverBanner" class="hidden items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-200/80 dark:border-rose-900/60 text-xs fade-in">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="sunrise" class="w-4 h-4 text-rose-500 shrink-0"></i>
+            <span id="rolloverBannerText" class="text-rose-800 dark:text-rose-200 font-medium truncate">You have overdue tasks</span>
+          </div>
+          <button id="openRolloverBtn" type="button" class="shrink-0 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-all active:scale-95">
+            Review &amp; Rollover
+          </button>
+        </div>
+
+        <div id="statsStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="stat-pill bg-white dark:bg-slate-900/90 border border-slate-200/75 dark:border-slate-800/80 rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">In View</p>
+              <p id="statTotal" class="text-xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white mt-0.5">0</p>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-indigo-500/80"></span>
+          </div>
+          <div class="stat-pill bg-white dark:bg-slate-900/90 border border-slate-200/75 dark:border-slate-800/80 rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pending</p>
+              <p id="statPending" class="text-xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white mt-0.5">0</p>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-amber-500/80"></span>
+          </div>
+          <div class="stat-pill bg-white dark:bg-slate-900/90 border border-slate-200/75 dark:border-slate-800/80 rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Overdue</p>
+              <p id="statOverdue" class="text-xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white mt-0.5">0</p>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-rose-500/80"></span>
+          </div>
+          <div class="stat-pill bg-white dark:bg-slate-900/90 border border-slate-200/75 dark:border-slate-800/80 rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Completed</p>
+              <p id="statCompleted" class="text-xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white mt-0.5">0</p>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-emerald-500/80"></span>
+          </div>
+        </div>
+
+        <form id="quickAddForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm focus-within:ring-2 focus-within:ring-brand-500/30 focus-within:border-brand-500 transition-all">
+          <div class="flex items-center gap-2.5">
+            <div class="w-6 h-6 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></div>
+            <input id="quickAddInput" type="text" autocomplete="off" placeholder='Add a task… try "Renew SSL tomorrow 10am !high #Work"' class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none py-1" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl accent-grad accent-grad-hover text-white text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0">Add</button>
+          </div>
+          <div id="nlpPreview" class="hidden flex-wrap items-center gap-1.5 mt-2 pl-8"></div>
+          <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2 pl-0 sm:pl-8">
+            <input id="quickDate" type="hidden" value="" />
+            <button type="button" id="quickDateBtn" data-date-trigger="quickDate" class="picker-trigger inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-brand-200 dark:hover:border-brand-800/60 cursor-pointer" aria-label="Pick due date">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span id="quickDateLabel">Due date</span>
+            </button>
+            <input id="quickTime" type="hidden" value="" />
+            <button type="button" id="quickTimeBtn" data-time-trigger="quickTime" class="picker-trigger inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-brand-200 dark:hover:border-brand-800/60 cursor-pointer" aria-label="Pick due time">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span id="quickTimeLabel">Time</span>
+            </button>
+            <input id="quickPriority" type="hidden" value="medium" />
+            <button type="button" id="quickPriorityBtn" data-select-trigger="quickPriority" aria-expanded="false" class="picker-trigger inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 px-2.5 py-1.5 rounded-lg border border-transparent cursor-pointer" aria-label="Priority">
+              <span id="quickPriorityDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="quickPriorityLabel">Medium</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3 h-3 text-slate-400"></i>
+            </button>
+            <input id="quickList" type="hidden" value="work" />
+            <button type="button" id="quickListBtn" data-select-trigger="quickList" aria-expanded="false" class="picker-trigger inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 px-2.5 py-1.5 rounded-lg border border-transparent cursor-pointer" aria-label="List">
+              <span id="quickListDot" class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              <span id="quickListLabel">Work</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3 h-3 text-slate-400"></i>
+            </button>
+            <input id="quickRecur" type="hidden" value="none" />
+            <button type="button" id="quickRecurBtn" data-select-trigger="quickRecur" aria-expanded="false" class="picker-trigger inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 px-2.5 py-1.5 rounded-lg border border-transparent cursor-pointer" aria-label="Repeat">
+              <i data-lucide="repeat" class="w-3 h-3 text-slate-400"></i>
+              <span id="quickRecurLabel">No repeat</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3 h-3 text-slate-400"></i>
+            </button>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-400 ml-auto">
+              Smart tags: <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">today</code> <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">!high</code> <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">#Work</code>
+            </span>
+          </div>
+        </form>
+
+        <div id="viewContainer" class="min-h-[300px]"></div>
+      </div>
+    </main>
+
+    <!-- Slide-over Task Detail Drawer -->
+    <div id="detailOverlay" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] z-40 hidden"></div>
+    <aside id="detailDrawer" class="fixed top-0 right-0 z-50 h-screen w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl hidden flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button id="drawerStarBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Star task" aria-label="Star task"><i data-lucide="star" class="w-4 h-4"></i></button>
+          <button id="drawerFocusBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition-colors"><i data-lucide="play" class="w-3 h-3"></i>Focus</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="drawerDeleteBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" title="Delete task" aria-label="Delete task"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          <button id="closeDrawerBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Close (Esc)" aria-label="Close details"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div class="flex items-start gap-3">
+          <input id="drawerDoneCheck" type="checkbox" class="task-check mt-1" aria-label="Mark completed" />
+          <input id="drawerTitle" type="text" class="flex-1 text-base font-semibold bg-transparent text-slate-900 dark:text-white focus:outline-none border-b border-transparent focus:border-brand-500 pb-1" placeholder="Task title" />
+        </div>
+        <div>
+          <label for="drawerNotes" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Notes</label>
+          <textarea id="drawerNotes" rows="3" placeholder="Add context, links, or details…" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Status</span>
+            <input id="drawerStatus" type="hidden" value="todo" />
+            <button type="button" id="drawerStatusBtn" data-select-trigger="drawerStatus" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span class="inline-flex items-center gap-1.5 truncate"><span id="drawerStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span><span id="drawerStatusLabel">To Do</span></span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Priority</span>
+            <input id="drawerPriority" type="hidden" value="medium" />
+            <button type="button" id="drawerPriorityBtn" data-select-trigger="drawerPriority" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span class="inline-flex items-center gap-1.5 truncate"><span id="drawerPriorityDot" class="w-2 h-2 rounded-full bg-amber-500"></span><span id="drawerPriorityLabel">Medium</span></span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Due Date</span>
+            <input id="drawerDate" type="hidden" value="" />
+            <button type="button" id="drawerDateBtn" data-date-trigger="drawerDate" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span id="drawerDateLabel" class="truncate">Set date</span>
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Time</span>
+            <input id="drawerTime" type="hidden" value="" />
+            <button type="button" id="drawerTimeBtn" data-time-trigger="drawerTime" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span id="drawerTimeLabel" class="truncate">Set time</span>
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">List</span>
+            <input id="drawerList" type="hidden" value="work" />
+            <button type="button" id="drawerListBtn" data-select-trigger="drawerList" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span class="inline-flex items-center gap-1.5 truncate"><span id="drawerListDot" class="w-2 h-2 rounded-full bg-indigo-500"></span><span id="drawerListLabel">Work</span></span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Repeat</span>
+            <input id="drawerRecur" type="hidden" value="none" />
+            <button type="button" id="drawerRecurBtn" data-select-trigger="drawerRecur" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span id="drawerRecurLabel" class="truncate">Never</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Duration</span>
+            <input id="drawerDuration" type="hidden" value="" />
+            <button type="button" id="drawerDurationBtn" data-select-trigger="drawerDuration" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span id="drawerDurationLabel" class="truncate">Unset</span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+          <div><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Energy</span>
+            <input id="drawerEnergy" type="hidden" value="" />
+            <button type="button" id="drawerEnergyBtn" data-select-trigger="drawerEnergy" aria-expanded="false" class="picker-trigger w-full inline-flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <span class="inline-flex items-center gap-1.5 truncate"><span id="drawerEnergyDot" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span><span id="drawerEnergyLabel">Any</span></span>
+              <i data-lucide="chevron-down" class="picker-chevron w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Subtasks</p>
+            <span id="drawerSubtaskProgress" class="text-[11px] text-slate-500">0/0</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-3">
+            <div id="drawerSubtaskBar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="drawerSubtaskList" class="space-y-1.5 mb-2.5"></div>
+          <form id="addSubtaskForm" class="flex items-center gap-2">
+            <input id="newSubtaskInput" type="text" placeholder="Add a step…" class="flex-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium hover:opacity-90 transition-opacity">Add</button>
+          </form>
+        </div>
+        <p id="drawerMeta" class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800"></p>
+      </div>
+    </aside>
+
+    <!-- Focus Timer Modal -->
+    <div id="focusModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2"><i data-lucide="timer" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i><h3 class="text-sm font-bold">Focus Timer</h3></div>
+          <div class="flex items-center gap-1">
+            <button id="timerMuteBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle chime" aria-label="Toggle sound">
+              <span id="timerMuteIconWrap"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
+            </button>
+            <button data-close-modal="focusModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close timer"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5">
+          <button data-timer-mode="focus" class="timer-mode-btn py-1.5 rounded-lg text-xs font-medium transition-all">Focus 25m</button>
+          <button data-timer-mode="short" class="timer-mode-btn py-1.5 rounded-lg text-xs font-medium transition-all">Break 5m</button>
+          <button data-timer-mode="long" class="timer-mode-btn py-1.5 rounded-lg text-xs font-medium transition-all">Long 15m</button>
+        </div>
+        <div class="relative w-44 h-44 mx-auto mb-5">
+          <svg class="w-44 h-44 -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" class="stroke-slate-100 dark:stroke-slate-800" stroke-width="8"></circle>
+            <circle id="timerRing" cx="60" cy="60" r="52" fill="none" class="accent-stroke transition-all duration-500" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="timerDisplay" class="text-4xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">25:00</span>
+            <span id="timerTaskLabel" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 max-w-[130px] truncate px-2 text-center">No task selected</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-3">
+          <button id="timerResetBtn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Reset timer"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+          <button id="timerStartPauseBtn" class="px-8 py-2.5 rounded-xl accent-grad accent-grad-hover text-white text-sm font-semibold shadow-sm transition-all active:scale-95">Start</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- New List Modal -->
+    <div id="newListModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <form id="newListForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xs p-5 fade-in space-y-4">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-bold">New List</h3><button type="button" data-close-modal="newListModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <input id="newListNameInput" type="text" required maxlength="24" placeholder="e.g., Projects, Health, Reading" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        <div><p class="text-[11px] font-medium text-slate-500 mb-2">Color</p><div id="colorPicker" class="flex items-center gap-2"></div></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="newListModal" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Create</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Data Modal -->
+    <div id="dataModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 fade-in space-y-4">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-brand-600"></i> Data &amp; Backup</h3><button data-close-modal="dataModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">All tasks are saved locally in your browser. Export a backup anytime or move tasks between devices.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="exportJsonBtn" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium transition-colors"><i data-lucide="download" class="w-4 h-4"></i> Export JSON</button>
+          <button id="exportCsvBtn" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium transition-colors"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export CSV</button>
+        </div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+          <label class="block text-xs font-medium mb-2">Import JSON Backup</label>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-950/60 dark:file:text-brand-300 cursor-pointer" />
+        </div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <button id="resetDemoBtn" class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Reset sample tasks</button>
+          <button data-close-modal="dataModal" class="px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div id="shortcutsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xs p-5 fade-in space-y-3">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="keyboard" class="w-4 h-4 text-brand-600"></i> Keyboard Shortcuts</h3><button data-close-modal="shortcutsModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between"><span>Quick-add task</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">N</kbd></div>
+          <div class="flex items-center justify-between"><span>Search tasks</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">/</kbd></div>
+          <div class="flex items-center justify-between"><span>List / Board / Calendar</span><span class="space-x-1"><kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">1</kbd><kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">2</kbd><kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">3</kbd></span></div>
+          <div class="flex items-center justify-between"><span>Toggle Dark / Light</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">T</kbd></div>
+          <div class="flex items-center justify-between"><span>Close panel / modal</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">Esc</kbd></div>
+        </div>
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" id="replayTourBtn" class="accent-soft w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i> Replay App Tour
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Bulk Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xs p-5 fade-in space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+          <div><h3 id="confirmTitle" class="text-sm font-bold text-slate-900 dark:text-white">Are you sure?</h3><p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-1">This action cannot be undone.</p></div>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="confirmModal" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button id="confirmActionBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    
+        <!-- Pick Next Task (Time + Energy Matcher) Modal -->
+    <div id="pickNextModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-5 fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-none">Pick Next Task</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Match a task to your time &amp; energy</p>
+            </div>
+          </div>
+          <button type="button" data-close-modal="pickNextModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Available Time</p>
+            <div id="pickTimeOpts" class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-pick-time="15" class="pick-time-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">15 min</button>
+              <button type="button" data-pick-time="30" class="pick-time-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">30 min</button>
+              <button type="button" data-pick-time="60" class="pick-time-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">1 hour</button>
+              <button type="button" data-pick-time="any" class="pick-time-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">Any</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Current Energy</p>
+            <div id="pickEnergyOpts" class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-pick-energy="deep" class="pick-energy-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">Deep</button>
+              <button type="button" data-pick-energy="quick" class="pick-energy-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">Quick</button>
+              <button type="button" data-pick-energy="low" class="pick-energy-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">Low</button>
+              <button type="button" data-pick-energy="any" class="pick-energy-btn py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 transition-all">Any</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pickResultCard" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 min-h-[96px] flex flex-col justify-center"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="pickShuffleBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Another
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="pickOpenBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Details</button>
+            <button type="button" id="pickFocusBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-all active:scale-95">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Start Focus
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Morning Overdue Rollover Triage Modal -->
+    <div id="rolloverModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-5 fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center"><i data-lucide="sunrise" class="w-4 h-4"></i></span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-none">Overdue Rollover</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Quickly clear yesterday's loose ends</p>
+            </div>
+          </div>
+          <button type="button" data-close-modal="rolloverModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="rolloverList" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" id="rolloverAllTodayBtn" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Move all to Today</button>
+          <button type="button" data-close-modal="rolloverModal" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Animated Date Picker Popover -->
+    <div id="customDatePopover" class="picker-popover fixed z-[60] hidden w-[290px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 text-slate-800 dark:text-slate-100 select-none">
+      <!-- Quick Presets -->
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <button type="button" data-date-preset="today" class="flex items-center justify-center gap-1 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[11px] font-semibold transition-all active:scale-95">
+          <i data-lucide="sun" class="w-3 h-3"></i> Today
+        </button>
+        <button type="button" data-date-preset="tomorrow" class="flex items-center justify-center gap-1 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold transition-all active:scale-95">
+          <i data-lucide="sunrise" class="w-3 h-3"></i> Tmrw
+        </button>
+        <button type="button" data-date-preset="nextweek" class="flex items-center justify-center gap-1 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition-all active:scale-95">
+          <i data-lucide="calendar-plus" class="w-3 h-3"></i> +7d
+        </button>
+      </div>
+      <!-- Month Header -->
+      <div class="flex items-center justify-between px-1 mb-2.5">
+        <h4 id="dpMonthLabel" class="text-xs font-bold tracking-tight text-slate-900 dark:text-white"></h4>
+        <div class="flex items-center gap-1">
+          <button type="button" id="dpPrevMonth" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" aria-label="Previous month">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="dpNextMonth" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" aria-label="Next month">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Weekday Labels -->
+      <div class="grid grid-cols-7 gap-1 text-center mb-1">
+        <span class="text-[10px] font-semibold text-slate-400">Su</span>
+        <span class="text-[10px] font-semibold text-slate-400">Mo</span>
+        <span class="text-[10px] font-semibold text-slate-400">Tu</span>
+        <span class="text-[10px] font-semibold text-slate-400">We</span>
+        <span class="text-[10px] font-semibold text-slate-400">Th</span>
+        <span class="text-[10px] font-semibold text-slate-400">Fr</span>
+        <span class="text-[10px] font-semibold text-slate-400">Sa</span>
+      </div>
+      <!-- Day Grid -->
+      <div id="dpDaysGrid" class="grid grid-cols-7 gap-1"></div>
+      <!-- Footer -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <button type="button" id="dpClearBtn" class="text-[11px] font-medium text-slate-500 hover:text-red-600 dark:hover:text-red-400 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">Clear</button>
+        <button type="button" id="dpCloseBtn" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 px-2.5 py-1 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors">Done</button>
+      </div>
+    </div>
+
+    <!-- Custom Animated Time Picker Popover -->
+    <div id="customTimePopover" class="picker-popover fixed z-[60] hidden w-[260px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 text-slate-800 dark:text-slate-100 select-none">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-brand-500"></i> Pick Time</span>
+        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+          <button type="button" id="tpAmBtn" class="px-2 py-1 rounded-md transition-all">AM</button>
+          <button type="button" id="tpPmBtn" class="px-2 py-1 rounded-md transition-all">PM</button>
+        </div>
+      </div>
+      <!-- Hour / Minute Stepper -->
+      <div class="flex items-center justify-center gap-3 py-2 mb-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+        <div class="flex flex-col items-center">
+          <button type="button" id="tpHourUp" class="p-1 text-slate-400 hover:text-brand-600 transition-colors"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+          <span id="tpHourVal" class="text-2xl font-bold tabular-nums w-10 text-center">09</span>
+          <button type="button" id="tpHourDown" class="p-1 text-slate-400 hover:text-brand-600 transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+        </div>
+        <span class="text-2xl font-bold text-slate-300 dark:text-slate-600">:</span>
+        <div class="flex flex-col items-center">
+          <button type="button" id="tpMinUp" class="p-1 text-slate-400 hover:text-brand-600 transition-colors"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+          <span id="tpMinVal" class="text-2xl font-bold tabular-nums w-10 text-center">00</span>
+          <button type="button" id="tpMinDown" class="p-1 text-slate-400 hover:text-brand-600 transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <!-- Quick Presets -->
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <button type="button" data-time-preset="09:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">9:00 AM</button>
+        <button type="button" data-time-preset="11:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">11:00 AM</button>
+        <button type="button" data-time-preset="14:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">2:00 PM</button>
+        <button type="button" data-time-preset="17:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">5:00 PM</button>
+        <button type="button" data-time-preset="19:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">7:00 PM</button>
+        <button type="button" data-time-preset="21:00" class="py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:hover:text-brand-300 text-[10px] font-semibold transition-colors">9:00 PM</button>
+      </div>
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <button type="button" id="tpClearBtn" class="text-[11px] font-medium text-slate-500 hover:text-red-600 dark:hover:text-red-400 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">Clear</button>
+        <button type="button" id="tpApplyBtn" class="text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-1.5 rounded-lg shadow-sm transition-all active:scale-95">Set Time</button>
+      </div>
+    </div>
+
+        <!-- Custom Animated Select Menu Popover -->
+    <div id="customSelectPopover" role="listbox" class="picker-popover fixed z-[65] hidden min-w-[168px] max-w-[240px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-1.5 text-slate-800 dark:text-slate-100 select-none"></div>
+
+        <!-- Profile & Theme Studio Modal (In-App Editor) -->
+    <div id="themeStudioModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-5 fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span id="studioAvatar" class="accent-grad w-9 h-9 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0">OT</span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-none">Profile &amp; Theme</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Changes preview live</p>
+            </div>
+          </div>
+          <button type="button" data-close-modal="themeStudioModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Profile Picture</p>
+          <div id="studioAvatarPicker" class="flex items-center gap-2 flex-wrap"></div>
+          <input id="studioPhotoInput" type="file" accept="image/*" class="hidden" />
+        </div>
+
+        <div>
+          <label for="studioNameInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
+          <input id="studioNameInput" type="text" maxlength="28" placeholder="Enter your name" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Gradient Theme</p>
+          <div id="studioGradientGrid" class="grid grid-cols-3 gap-2"></div>
+          <div class="mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+            <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Custom gradient</span>
+            <div class="flex items-center gap-2">
+              <input id="studioColorFrom" type="color" class="swatch-input w-6 h-6 rounded-full ring-2 ring-white dark:ring-slate-700 shadow-sm" value="#6366f1" aria-label="Start color" />
+              <span class="text-[10px] text-slate-400">→</span>
+              <input id="studioColorTo" type="color" class="swatch-input w-6 h-6 rounded-full ring-2 ring-white dark:ring-slate-700 shadow-sm" value="#4338ca" aria-label="End color" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Mode</p>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <button type="button" data-studio-mode="light" class="studio-mode-btn py-1.5 rounded-lg text-[11px] font-semibold transition-all">Light</button>
+              <button type="button" data-studio-mode="dark" class="studio-mode-btn py-1.5 rounded-lg text-[11px] font-semibold transition-all">Dark</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Density</p>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <button type="button" data-studio-density="cozy" class="studio-density-btn py-1.5 rounded-lg text-[11px] font-semibold transition-all">Cozy</button>
+              <button type="button" data-studio-density="compact" class="studio-density-btn py-1.5 rounded-lg text-[11px] font-semibold transition-all">Compact</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <button type="button" id="replayOnboardingBtn" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:underline">Replay setup screen</button>
+          <button type="button" data-close-modal="themeStudioModal" class="accent-grad accent-grad-hover px-4 py-1.5 rounded-xl text-xs font-semibold shadow-sm">Save &amp; Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- First-Visit Onboarding / Split Entry Screen -->
+    <div id="onboardingScreen" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 onboarding-backdrop overflow-y-auto transition-colors duration-300">
+      <div class="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 fade-in my-auto">
+
+        <!-- Left Live Hero Preview Panel -->
+        <div class="onboarding-hero-panel md:col-span-5 p-6 sm:p-8 flex flex-col justify-between text-white relative">
+          <div class="relative z-10 flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/25">
+              <i data-lucide="clock" class="w-4.5 h-4.5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold leading-none tracking-tight">On-Time</p>
+              <p class="text-[11px] text-white/75 mt-0.5">Daily Task Manager</p>
+            </div>
+          </div>
+
+          <!-- Floating Mini Live App Preview -->
+          <div class="relative z-10 my-6 md:my-0">
+            <div class="rounded-2xl bg-white/95 dark:bg-slate-950/90 text-slate-900 dark:text-white p-4 shadow-2xl border border-white/40 dark:border-slate-700/60 space-y-3 backdrop-blur-xl transition-colors duration-300">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div id="obAvatar" class="accent-grad w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shadow-sm shrink-0">OT</div>
+                  <div class="min-w-0">
+                    <p id="obGreetingPreview" class="text-xs font-bold truncate leading-tight">Hello there</p>
+                    <p class="text-[10px] text-slate-400 truncate mt-0.5">Today · Live Preview</p>
+                  </div>
+                </div>
+                <div class="relative w-10 h-10 shrink-0">
+                  <svg class="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="15" fill="none" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="3.2"></circle>
+                    <circle id="obPreviewProgressCircle" cx="18" cy="18" r="15" fill="none" class="accent-stroke transition-all duration-500" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+                  </svg>
+                  <span id="obPreviewProgressText" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold tabular-nums text-slate-700 dark:text-slate-200">0%</span>
+                </div>
+              </div>
+
+              <div id="obPreviewTasks" class="space-y-1.5 pt-1"></div>
+            </div>
+          </div>
+
+          <div class="relative z-10 space-y-1.5 mt-4 md:mt-0">
+            <p class="text-lg font-bold tracking-tight text-white leading-snug">Finish what matters,<br class="hidden md:inline" /> right on time.</p>
+            <p class="text-[11px] text-white/80 leading-relaxed">Smart quick-capture, Kanban flow, focus timer, and calm daily planning—private and offline-ready in your browser.</p>
+          </div>
+        </div>
+
+        <!-- Right Profile Creation Form -->
+        <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Create your workspace</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personalize your name, avatar, and accent gradient.</p>
+            </div>
+            <button type="button" id="obSkipBtn" class="text-xs font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">Skip</button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Profile Picture Picker (Upload + Default Avatars) -->
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Profile Picture</p>
+              <div id="obAvatarPicker" class="flex items-center gap-2 flex-wrap"></div>
+              <input id="obPhotoInput" type="file" accept="image/*" class="hidden" />
+            </div>
+
+            <!-- Name Input -->
+            <div>
+              <label for="obNameInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
+              <input id="obNameInput" type="text" maxlength="28" placeholder="Enter your name (e.g., Kiran)" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+
+            <!-- Gradient Presets + Custom -->
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Color Gradient</p>
+              <div id="obGradientGrid" class="grid grid-cols-3 gap-2"></div>
+              <div class="mt-2 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Custom 2-color mix</span>
+                <div class="flex items-center gap-2">
+                  <input id="obColorFrom" type="color" class="swatch-input w-6 h-6 rounded-full ring-2 ring-white dark:ring-slate-700 shadow-sm" value="#6366f1" aria-label="Custom start color" />
+                  <span class="text-[10px] text-slate-400">→</span>
+                  <input id="obColorTo" type="color" class="swatch-input w-6 h-6 rounded-full ring-2 ring-white dark:ring-slate-700 shadow-sm" value="#4338ca" aria-label="Custom end color" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode & Starter Lists -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Mode</p>
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                  <button type="button" data-ob-mode="light" class="ob-mode-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Light</button>
+                  <button type="button" data-ob-mode="dark" class="ob-mode-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Dark</button>
+                </div>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Starter Lists</p>
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                  <button type="button" data-ob-preset="default" class="ob-preset-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Work</button>
+                  <button type="button" data-ob-preset="student" class="ob-preset-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Study</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="obLaunchBtn" class="accent-grad accent-grad-hover w-full py-3 rounded-2xl text-sm font-semibold shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 mt-1">
+            <span>Launch My Workspace</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animated "Customizing your profile..." Loading Transition Screen -->
+    <div id="customizingScreen" class="fixed inset-0 z-[80] hidden items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 onboarding-backdrop">
+      <div class="text-center space-y-5 max-w-xs fade-in">
+        <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+          <svg class="w-20 h-20 loader-ring-spin" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" fill="none" class="stroke-slate-200 dark:stroke-slate-800" stroke-width="5"></circle>
+            <circle cx="40" cy="40" r="34" fill="none" class="accent-stroke" stroke-width="5" stroke-linecap="round" stroke-dasharray="140 214"></circle>
+          </svg>
+          <span id="customizingAvatar" class="accent-grad absolute w-11 h-11 rounded-2xl overflow-hidden flex items-center justify-center text-sm font-bold shadow-md">OT</span>
+        </div>
+        <div>
+          <h3 id="customizingTitle" class="text-base font-bold text-slate-900 dark:text-white">Customizing your profile…</h3>
+          <p id="customizingSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Applying your color gradient</p>
+        </div>
+        <div class="w-48 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mx-auto">
+          <div id="customizingBar" class="accent-grad h-full rounded-full transition-all duration-500" style="width: 15%"></div>
+        </div>
+      </div>
+    </div>
+
+        <!-- Interactive Product Tour Floating Card -->
+    <div id="tourPopover" class="fixed z-[75] hidden w-[290px] sm:w-[310px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-4 space-y-3 fade-in">
+      <div class="flex items-center justify-between">
+        <span id="tourStepBadge" class="accent-soft text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">Step 1 of 4</span>
+        <button type="button" id="tourSkipBtn" class="text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">Skip tour</button>
+      </div>
+      <div>
+        <h4 id="tourTitle" class="text-sm font-bold text-slate-900 dark:text-white"></h4>
+        <p id="tourBody" class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <div id="tourDots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="tourPrevBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Back</button>
+          <button type="button" id="tourNextBtn" class="accent-grad accent-grad-hover px-3.5 py-1.5 rounded-xl text-[11px] font-semibold shadow-sm">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
